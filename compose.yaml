@@ -1,0 +1,48 @@
+name: quizpulse
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-quizpulse}
+      MYSQL_USER: ${MYSQL_USER:-quizpulse}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quizpulse_local_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-quizpulse_root_local_password}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [quiznet]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+      start_period: 25s
+    restart: unless-stopped
+
+  server:
+    build: ./source/server
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-quizpulse}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-quizpulse}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-quizpulse_local_password}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_this_password_for_local_demo_123}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [quiznet]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    restart: unless-stopped
+
+networks:
+  quiznet:
+    driver: bridge
+
+volumes:
+  mysql_data:
