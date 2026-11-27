@@ -26,6 +26,7 @@ public class SecurityConfiguration {
         http.csrf(config -> config.csrfTokenRepository(csrf))
             .securityContext(config -> config.securityContextRepository(repository))
             .requestCache(config -> config.requestCache(new NullRequestCache()))
+                // bo cac co che mac dinh cua Spring
             .formLogin(config -> config.disable())
             .httpBasic(config -> config.disable())
             .logout(config -> config.disable())
