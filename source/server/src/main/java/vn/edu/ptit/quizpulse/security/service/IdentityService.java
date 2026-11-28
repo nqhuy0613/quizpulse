@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.security;
+package vn.edu.ptit.quizpulse.security.service;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -6,6 +6,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.api.ApiException;
+import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
+import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 
 @Service
 public class IdentityService {

@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.catalog;
+package vn.edu.ptit.quizpulse.catalog.model;
 
 import java.util.List;
 

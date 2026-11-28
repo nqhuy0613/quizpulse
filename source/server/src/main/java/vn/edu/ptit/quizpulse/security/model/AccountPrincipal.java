@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.security;
+package vn.edu.ptit.quizpulse.security.model;
 
 import java.util.Collection;
 import java.util.List;

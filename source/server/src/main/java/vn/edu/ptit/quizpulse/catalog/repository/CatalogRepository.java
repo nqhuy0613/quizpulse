@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.catalog;
+package vn.edu.ptit.quizpulse.catalog.repository;
 
 import java.util.List;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -6,6 +6,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import vn.edu.ptit.quizpulse.api.ApiException;
+import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
+import vn.edu.ptit.quizpulse.catalog.model.QuizSet;
 
 @Repository
 public class CatalogRepository {

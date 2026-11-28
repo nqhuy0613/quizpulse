@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.security;
+package vn.edu.ptit.quizpulse.security.model;
 
 /** Internal identity obtained from an authenticated session or a server-issued guest cookie. */
 public record ClientIdentity(Kind kind, String key) {

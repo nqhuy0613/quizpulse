@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
-import vn.edu.ptit.quizpulse.security.ClientIdentity;
-import vn.edu.ptit.quizpulse.security.GuestRegistry;
+import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
+import vn.edu.ptit.quizpulse.security.service.GuestRegistry;
 
 @Service
 public class RoomService {

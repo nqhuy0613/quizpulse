@@ -17,7 +17,11 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.auth.service.AccountService;
-import vn.edu.ptit.quizpulse.security.*;
+import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
+import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
+import vn.edu.ptit.quizpulse.security.service.GuestRegistry;
+import vn.edu.ptit.quizpulse.security.service.IdentityService;
+import vn.edu.ptit.quizpulse.security.service.SimpleRateLimiter;
 import vn.edu.ptit.quizpulse.room.RoomService;
 
 @RestController

@@ -2,8 +2,8 @@ package vn.edu.ptit.quizpulse.room;
 
 import java.util.*;
 import java.util.concurrent.ScheduledFuture;
-import vn.edu.ptit.quizpulse.catalog.QuizQuestion;
-import vn.edu.ptit.quizpulse.security.ClientIdentity;
+import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
+import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 
 /** One in-memory, server-authoritative match. All mutations happen under synchronized(room). */
 final class GameRoom {

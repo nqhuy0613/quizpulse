@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.security;
+package vn.edu.ptit.quizpulse.security.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
@@ -19,6 +19,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import vn.edu.ptit.quizpulse.user.repository.AccountRepository;
+import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 
 @Configuration
 @EnableMethodSecurity

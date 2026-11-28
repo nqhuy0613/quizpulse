@@ -4,8 +4,8 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vn.edu.ptit.quizpulse.catalog.CatalogService;
-import vn.edu.ptit.quizpulse.catalog.QuizSet;
+import vn.edu.ptit.quizpulse.catalog.service.CatalogService;
+import vn.edu.ptit.quizpulse.catalog.model.QuizSet;
 
 @RestController
 @RequestMapping("/api/quizzes")
