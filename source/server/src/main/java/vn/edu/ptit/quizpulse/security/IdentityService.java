@@ -1,0 +1,38 @@
+package vn.edu.ptit.quizpulse.security;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import vn.edu.ptit.quizpulse.api.ApiException;
+
+@Service
+public class IdentityService {
+    private final GuestRegistry guests;
+    public IdentityService(GuestRegistry guests) { this.guests = guests; }
+
+    public ClientIdentity current(HttpServletRequest request, HttpServletResponse response) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal user) {
+            return ClientIdentity.user(user.id());
+        }
+        return ClientIdentity.guest(guests.ensure(request, response));
+    }
+
+    /** During the WebSocket handshake never issue new guest cookies. A REST visit must come first. */
+    public ClientIdentity existing(HttpServletRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal user) {
+            return ClientIdentity.user(user.id());
+        }
+        String guestId = guests.lookup(request);
+        return guestId == null ? null : ClientIdentity.guest(guestId);
+    }
+
+    public AccountPrincipal requireUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal user) return user;
+        throw ApiException.forbidden("Vui lòng đăng nhập để tiếp tục.");
+    }
+}
