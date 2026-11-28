@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.security;
+package vn.edu.ptit.quizpulse.security.service;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
