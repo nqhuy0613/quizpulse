@@ -44,11 +44,12 @@ public class GuestRegistry {
     public String ensure(HttpServletRequest request, HttpServletResponse response) {
         String existing = lookup(request);
         if (existing != null) return existing;
+        // random id
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String id = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         entries.put(id, new Entry());
-        // Session cookie: no Max-Age, but browsers can restore session cookies.
+        // them cookies vao response header
         response.addHeader("Set-Cookie", COOKIE_NAME + "=" + id + "; Path=/; HttpOnly; SameSite=Lax" +
             (request.isSecure() ? "; Secure" : ""));
         return id;

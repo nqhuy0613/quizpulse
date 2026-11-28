@@ -14,6 +14,7 @@ public class IdentityService {
 
     public ClientIdentity current(HttpServletRequest request, HttpServletResponse response) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        // kiem tra khac null va la doi tuong kieu account principal(tranh dang anonymous)
         if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal user) {
             return ClientIdentity.user(user.id());
         }

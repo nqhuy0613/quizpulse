@@ -44,8 +44,10 @@ public class AuthController {
         this.rateLimiter = rateLimiter;
     }
 
+    // guest hay da login --> csrf token can gui tiep theo
     @GetMapping("/session")
     public Map<String, Object> session(HttpServletRequest request, HttpServletResponse response, CsrfToken csrf) {
+        // cho guest cap cookies vao response
         identities.current(request, response);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Map<String, Object> payload = new LinkedHashMap<>();

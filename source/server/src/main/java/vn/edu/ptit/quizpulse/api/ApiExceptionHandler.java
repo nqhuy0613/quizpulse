@@ -14,6 +14,7 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(ex.status()).body(Map.of("code", ex.errorCode(), "message", ex.getMessage()));
     }
 
+    // bat loi khong chuyen duoc tu json --> class java
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

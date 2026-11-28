@@ -17,7 +17,7 @@ public class SimpleRateLimiter {
     private static final class Window { long since; int count; Window(long now) { since = now; } }
 
     public void check(String operation, HttpServletRequest request, int maxPerMinute) {
-        // Nginx overwrites X-Real-IP; the backend is not published outside the Compose network.
+        // ghi de IP, be khong publish cong ra ngoai.
         String address = request.getHeader("X-Real-IP");
         if (address == null || address.isBlank()) address = request.getRemoteAddr();
         String key = operation + ":" + address;
