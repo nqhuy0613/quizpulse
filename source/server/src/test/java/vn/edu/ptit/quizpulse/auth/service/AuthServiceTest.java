@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import vn.edu.ptit.quizpulse.api.ApiException;
+import vn.edu.ptit.quizpulse.api.validation.InputValidator;
 import vn.edu.ptit.quizpulse.auth.dto.Credentials;
+import vn.edu.ptit.quizpulse.auth.dto.RegistrationInput;
 import vn.edu.ptit.quizpulse.room.RoomService;
 import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
@@ -24,8 +26,9 @@ class AuthServiceTest {
     private final AuthSessionService sessions = mock(AuthSessionService.class);
     private final IdentityService identities = mock(IdentityService.class);
     private final RoomService rooms = mock(RoomService.class);
+    private final InputValidator validation = mock(InputValidator.class);
     private final AuthService auth = new AuthService(accounts, sessions, identities, rooms,
-            mock(SimpleRateLimiter.class));
+            mock(SimpleRateLimiter.class), validation);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -34,16 +37,17 @@ class AuthServiceTest {
         ClientIdentity guest = ClientIdentity.guest("guest-id");
         when(identities.existingGuest(request)).thenReturn(guest);
         when(rooms.current(guest)).thenReturn(currentRoom());
-        Credentials credentials = new Credentials("player", "demo-pass-123");
+        RegistrationInput registration = new RegistrationInput(null, null);
+        Credentials credentials = new Credentials(null, null);
 
         ApiException registerError = assertThrows(ApiException.class,
-                () -> auth.register(credentials, request, response));
+                () -> auth.register(registration, request, response));
         ApiException loginError = assertThrows(ApiException.class,
                 () -> auth.login(credentials, request, response));
 
         assertEquals("CONFLICT", registerError.errorCode());
         assertEquals("CONFLICT", loginError.errorCode());
-        verifyNoInteractions(accounts, sessions);
+        verifyNoInteractions(accounts, sessions, validation);
     }
 
     @Test

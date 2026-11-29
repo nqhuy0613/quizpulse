@@ -1,3 +1,9 @@
 package vn.edu.ptit.quizpulse.auth.dto;
 
-public record Credentials(String username, String password) { }
+import jakarta.validation.constraints.NotNull;
+
+public record Credentials(
+        @NotNull(message = Credentials.MISSING_CREDENTIALS) String username,
+        @NotNull(message = Credentials.MISSING_CREDENTIALS) String password) {
+    public static final String MISSING_CREDENTIALS = "Thiếu tên đăng nhập hoặc mật khẩu.";
+}
