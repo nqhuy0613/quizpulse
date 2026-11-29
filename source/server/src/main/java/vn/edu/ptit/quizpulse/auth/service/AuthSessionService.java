@@ -3,6 +3,7 @@ package vn.edu.ptit.quizpulse.auth.service;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -16,15 +17,11 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 
 @Service
+@RequiredArgsConstructor
 public class AuthSessionService {
     private final AuthenticationManager authenticationManager;
     private final HttpSessionSecurityContextRepository contextRepository;
 
-    public AuthSessionService(AuthenticationManager authenticationManager,
-            HttpSessionSecurityContextRepository contextRepository) {
-        this.authenticationManager = authenticationManager;
-        this.contextRepository = contextRepository;
-    }
 
     public AccountPrincipal authenticate(String username, String password, HttpServletRequest request,
             HttpServletResponse response) {

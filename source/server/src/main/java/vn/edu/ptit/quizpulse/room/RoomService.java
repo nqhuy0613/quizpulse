@@ -3,18 +3,18 @@ package vn.edu.ptit.quizpulse.room;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 import vn.edu.ptit.quizpulse.security.service.GuestRegistry;
 
 @Service
+@RequiredArgsConstructor
 public class RoomService {
     private final Map<String, GameRoom> rooms = new ConcurrentHashMap<>();
     private final GuestRegistry guests;
 
-    public RoomService(GuestRegistry guests) {
-        this.guests = guests;
-    }
 
     public record JoinReceipt(String roomCode, String playerId, String playerToken,
                               String nickname, boolean host) { }

@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** A guest is shared by tabs via an HttpOnly session cookie, and expires after all sockets go offline. */
+
 @Service
 public class GuestRegistry {
     public static final String COOKIE_NAME = "QP_GUEST";

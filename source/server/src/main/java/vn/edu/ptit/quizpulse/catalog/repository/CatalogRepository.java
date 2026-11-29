@@ -1,6 +1,8 @@
 package vn.edu.ptit.quizpulse.catalog.repository;
 
 import java.util.List;
+
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.quizpulse.api.ApiException;
@@ -12,14 +14,11 @@ import vn.edu.ptit.quizpulse.catalog.repository.entity.QuestionEntity;
 import vn.edu.ptit.quizpulse.catalog.repository.entity.QuizSetEntity;
 
 @Repository
+@RequiredArgsConstructor
 public class CatalogRepository {
     private final QuizSetJpaRepository sets;
     private final QuestionJpaRepository questions;
 
-    public CatalogRepository(QuizSetJpaRepository sets, QuestionJpaRepository questions) {
-        this.sets = sets;
-        this.questions = questions;
-    }
 
     public List<QuizSet> publicSets() {
         return sets.findPublishedSummaries();
