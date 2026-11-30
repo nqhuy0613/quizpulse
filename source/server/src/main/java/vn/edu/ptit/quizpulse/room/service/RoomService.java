@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
@@ -33,6 +34,7 @@ public class RoomService {
     private final GuestRegistry guests;
     private final CatalogService catalog;
     private final RoomStateFactory stateFactory;
+    private final SimpMessagingTemplate messaging;
     private final IdentityService identities;
     private final SimpleRateLimiter rateLimiter;
 
@@ -77,8 +79,7 @@ public class RoomService {
             ensure(!exists, "Biệt danh đã được sử dụng trong phòng.");
             GameRoom.Player player = new GameRoom.Player(name, false, identity);
             room.players.put(player.id, player);
-            room.version++;
-            room.lastActivity = System.currentTimeMillis();
+            broadcast(room);
             return new JoinReceipt(room.code, player.id, player.token, player.nickname, false);
         }
     }
@@ -98,6 +99,123 @@ public class RoomService {
             snapshot.put("self", personal);
             return snapshot;
         }
+    }
+
+    public void setReady(String code, String token, boolean ready, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            GameRoom.Player self = requireToken(room, token, identity);
+            ensure(room.phase == GameRoom.Phase.LOBBY, "Chỉ có thể sẵn sàng trong sảnh chờ.");
+            self.ready = room.hostId.equals(self.id) || ready;
+            broadcast(room);
+        }
+    }
+
+    public void kick(String code, String token, String targetId, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            ensureHost(room, token, identity);
+            ensure(room.phase == GameRoom.Phase.LOBBY, "Chỉ có thể mời người chơi rời phòng ở sảnh chờ.");
+            ensure(!room.hostId.equals(targetId), "Không thể loại chủ phòng.");
+            GameRoom.Player removed = room.players.remove(targetId);
+            if (removed == null) throw ApiException.notFound("Không tìm thấy người chơi.");
+            messaging.convertAndSendToUser(removed.id, "/queue/acks",
+                    Map.of("type", "REMOVED", "message", "Bạn đã được chủ phòng mời ra khỏi phòng."));
+            removed.active = false;
+            revokeSockets(removed);
+            broadcast(room);
+        }
+    }
+
+    public void leave(String code, String token, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            GameRoom.Player self = requireToken(room, token, identity);
+            if (room.hostId.equals(self.id)) {
+                closeRoom(room);
+                return;
+            }
+            // Leave revokes this player's access; disconnect alone does NOT.
+            messaging.convertAndSendToUser(self.id, "/queue/acks",
+                Map.of("type", "REMOVED", "message", "Bạn đã rời phòng."));
+            self.active = false;
+            revokeSockets(self);
+            if (room.phase == GameRoom.Phase.LOBBY) room.players.remove(self.id);
+            broadcast(room);
+        }
+    }
+
+    public void close(String code, String token, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            ensureHost(room, token, identity);
+            closeRoom(room);
+        }
+    }
+
+    private void closeRoom(GameRoom room) {
+        room.cancelTimer();
+        room.phase = GameRoom.Phase.CLOSED;
+        rooms.remove(room.code, room);
+        for (GameRoom.Player player : room.players.values()) {
+            messaging.convertAndSendToUser(player.id, "/queue/acks",
+                Map.of("type", "ROOM_CLOSED", "message", "Phòng chơi đã được đóng."));
+        }
+    }
+
+    public String attach(String code, String token, String wsSessionId, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            GameRoom.Player player = requireToken(room, token, identity);
+            player.sessions.add(wsSessionId);
+            player.offlineAt = 0;
+            if (guests != null && identity.kind() == ClientIdentity.Kind.GUEST)
+                guests.connected(identity.key(), wsSessionId);
+            broadcast(room);
+            return player.id;
+        }
+    }
+
+    public void detach(String code, String playerId, String wsSessionId) {
+        GameRoom room = rooms.get(code);
+        if (room == null) return;
+        synchronized (room) {
+            GameRoom.Player player = room.players.get(playerId);
+            if (player != null && player.sessions.remove(wsSessionId)) {
+                if (player.sessions.isEmpty()) player.offlineAt = System.currentTimeMillis();
+                if (guests != null && player.identity.kind() == ClientIdentity.Kind.GUEST)
+                    guests.disconnected(player.identity.key(), wsSessionId);
+                broadcast(room);
+            }
+        }
+    }
+
+    public boolean isCurrentPlayer(String code, String playerId) {
+        GameRoom room = rooms.get(code);
+        if (room == null) return false;
+        synchronized (room) { return room.players.containsKey(playerId) && room.players.get(playerId).active; }
+    }
+
+    private void broadcast(GameRoom room) {
+        room.version++;
+        room.lastActivity = System.currentTimeMillis();
+        Map<String, Object> event = Map.of("type", "ROOM_STATE", "state", publicState(room));
+        for (GameRoom.Player player : room.players.values()) {
+            if (player.active) messaging.convertAndSendToUser(player.id, "/queue/room", event);
+        }
+    }
+
+    private void revokeSockets(GameRoom.Player player) {
+        if (guests != null && player.identity.kind() == ClientIdentity.Kind.GUEST) {
+            for (String session : player.sessions) guests.disconnected(player.identity.key(), session);
+        }
+        player.sessions.clear();
+        player.offlineAt = System.currentTimeMillis();
+    }
+
+    private void ensureHost(GameRoom room, String token, ClientIdentity identity) {
+        GameRoom.Player caller = requireToken(room, token, identity);
+        if (!room.hostId.equals(caller.id)) throw ApiException.forbidden("Chỉ chủ phòng được thực hiện thao tác này.");
     }
 
     private Map<String, Object> publicState(GameRoom room) {
