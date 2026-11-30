@@ -23,6 +23,7 @@ public class SocketAuthInterceptor implements ChannelInterceptor {
     private final Map<String, Identity> sessions = new ConcurrentHashMap<>();
 
 
+    // interceptor quyet dinh frame có duoc di tiep khong
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
@@ -62,6 +63,7 @@ public class SocketAuthInterceptor implements ChannelInterceptor {
 
     public void disconnected(String sessionId) {
         Identity identity = sessions.remove(sessionId);
+        // xoa socket khoi player session
         if (identity != null) rooms.detach(identity.code(), identity.playerId(), sessionId);
     }
 }

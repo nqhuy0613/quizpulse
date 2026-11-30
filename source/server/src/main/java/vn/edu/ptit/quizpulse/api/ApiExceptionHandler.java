@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.edu.ptit.quizpulse.catalog.dto.QuestionInput;
 import vn.edu.ptit.quizpulse.catalog.dto.QuizSetInput;
 import vn.edu.ptit.quizpulse.room.dto.CreateRoomInput;
+import vn.edu.ptit.quizpulse.room.dto.KickInput;
+import vn.edu.ptit.quizpulse.room.dto.ReadyInput;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -30,6 +32,12 @@ public class ApiExceptionHandler {
     }
 
     private static String validationCode(Object target, String field) {
+        if (target instanceof ReadyInput) {
+            return "INVALID_READY";
+        }
+        if (target instanceof KickInput) {
+            return "INVALID_KICK";
+        }
         if (target instanceof CreateRoomInput) {
             return "INVALID_ROOM";
         }

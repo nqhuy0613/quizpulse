@@ -13,7 +13,9 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer {
+    // kiem tra frame STOMP
     private final SocketAuthInterceptor auth;
+    // xu ly buoc http mo web socket
     private final SocketIdentityHandshake handshake;
     private final ThreadPoolTaskScheduler heartbeatScheduler;
 
@@ -25,20 +27,25 @@ public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer 
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
+        // chuyen messsage toi ket noi dang ky
         config.enableSimpleBroker("/topic", "/queue")
                 .setTaskScheduler(heartbeatScheduler)
+                // set heart beat 10s moi chieu
                 .setHeartbeatValue(new long[] {10_000L, 10_000L});
+        // send toi dich bat dau bang app
         config.setApplicationDestinationPrefixes("/app");
+        // chon dich theo user
         config.setUserDestinationPrefix("/user");
         config.setPreservePublishOrder(true);
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        // Same-origin clients use native WebSocket; no SockJS dependency required.
+        // mo diem ket noi websocket cho client(handshake)
         registry.addEndpoint("/ws").addInterceptors(handshake);
     }
 
+    // cau hinh phan kiem tra frame(interceptor)
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(auth);

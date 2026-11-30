@@ -21,6 +21,7 @@ public class SocketIdentityHandshake implements HandshakeInterceptor {
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
             WebSocketHandler handler, Map<String, Object> attributes) {
         if (!(request instanceof ServletServerHttpRequest servlet)) return false;
+        // xac dinh identity truoc /ws
         ClientIdentity identity = identities.existing(servlet.getServletRequest());
         if (identity == null) return false;
         attributes.put(IDENTITY, identity);

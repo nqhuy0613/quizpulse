@@ -10,6 +10,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 public class SocketSessionListener {
     private final SocketAuthInterceptor auth;
 
+    // xu ly luc ngat ket noi
     @EventListener
     public void onDisconnect(SessionDisconnectEvent event) {
         auth.disconnected(event.getSessionId());

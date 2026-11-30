@@ -20,7 +20,8 @@ public record QuizSetInput(
         @Min(value = 5, message = QuizSetInput.DURATION_ERROR, groups = QuizSetInput.Duration.class)
         @Max(value = 90, message = QuizSetInput.DURATION_ERROR, groups = QuizSetInput.Duration.class)
         Integer secondsPerQuestion,
-        Boolean published) {
+        Boolean published)
+{
     private static final String TITLE_ERROR = "Tên bộ câu hỏi phải có 1–140 ký tự.";
     private static final String CATEGORY_ERROR = "Chủ đề phải có 1–60 ký tự.";
     private static final String DURATION_ERROR = "Thời gian mỗi câu phải từ 5 đến 90 giây.";
