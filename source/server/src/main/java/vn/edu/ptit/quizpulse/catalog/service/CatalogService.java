@@ -19,6 +19,7 @@ public class CatalogService {
     public List<QuizSet> publicSets() { return repository.publicSets(); }
 
     public List<QuizSet> allSets() { return repository.allSets(); }
+    public QuizSet getSet(long id) { return repository.getSet(id); }
     public List<QuizQuestion> questions(long setId) { return repository.questions(setId); }
     @Transactional public QuizSet createSet(QuizSetInput input) {
         return repository.createSet(applySetDefaults(input));

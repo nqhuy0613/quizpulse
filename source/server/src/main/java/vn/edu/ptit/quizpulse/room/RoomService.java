@@ -1,23 +1,90 @@
 package vn.edu.ptit.quizpulse.room;
 
+import java.security.SecureRandom;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import vn.edu.ptit.quizpulse.api.ApiException;
+import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
+import vn.edu.ptit.quizpulse.catalog.model.QuizSet;
+import vn.edu.ptit.quizpulse.catalog.service.CatalogService;
+import vn.edu.ptit.quizpulse.room.dto.JoinReceipt;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 import vn.edu.ptit.quizpulse.security.service.GuestRegistry;
 
 @Service
 @RequiredArgsConstructor
 public class RoomService {
+    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int MAX_PLAYERS = 12;
+    private final SecureRandom random = new SecureRandom();
     private final Map<String, GameRoom> rooms = new ConcurrentHashMap<>();
     private final GuestRegistry guests;
+    private final CatalogService catalog;
+    private final RoomStateFactory stateFactory;
 
+    public synchronized JoinReceipt create(String nickname, long quizSetId, ClientIdentity identity) {
+        if (identity.kind() != ClientIdentity.Kind.USER)
+            throw ApiException.forbidden("Chỉ tài khoản đã đăng nhập mới được tạo phòng.");
+        ensureNoOtherRoom(identity);
+        nickname = validNickname(nickname);
+        QuizSet quiz = catalog.getSet(quizSetId);
+        if (!quiz.published()) throw ApiException.bad("QUIZ_UNAVAILABLE", "Bộ câu hỏi chưa được xuất bản.");
+        List<QuizQuestion> questions = catalog.questions(quizSetId);
+        if (questions.isEmpty()) throw ApiException.bad("QUIZ_EMPTY", "Bộ câu hỏi chưa có câu hỏi nào.");
+        GameRoom.Player host = new GameRoom.Player(nickname, true, identity);
+        GameRoom room;
+        do {
+            room = new GameRoom(randomCode(), quiz.id(), quiz.title(), quiz.secondsPerQuestion(), questions, host);
+        } while (rooms.putIfAbsent(room.code, room) != null);
+        return new JoinReceipt(room.code, host.id, host.token, host.nickname, true);
+    }
 
-    public record JoinReceipt(String roomCode, String playerId, String playerToken,
-                              String nickname, boolean host) { }
+    public synchronized JoinReceipt join(String code, String nickname, ClientIdentity identity) {
+        GameRoom room = room(code);
+        String name = validNickname(nickname);
+        synchronized (room) {
+            for (GameRoom.Player existing : room.players.values()) {
+                if (existing.active && existing.identity.equals(identity)) return receipt(room, existing);
+            }
+            ensureNoOtherRoom(identity);
+            ensure(room.phase == GameRoom.Phase.LOBBY, "Trận đã bắt đầu; không thể tham gia mới.");
+            ensure(room.players.size() < MAX_PLAYERS, "Phòng đã đủ 12 người.");
+            boolean exists = room.players.values().stream().anyMatch(p -> p.nickname.equalsIgnoreCase(name));
+            ensure(!exists, "Biệt danh đã được sử dụng trong phòng.");
+            GameRoom.Player player = new GameRoom.Player(name, false, identity);
+            room.players.put(player.id, player);
+            room.version++;
+            room.lastActivity = System.currentTimeMillis();
+            return new JoinReceipt(room.code, player.id, player.token, player.nickname, false);
+        }
+    }
+
+    public Map<String, Object> state(String code, String token, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            GameRoom.Player self = requireToken(room, token, identity);
+            Map<String, Object> snapshot = publicState(room);
+            Map<String, Object> personal = new LinkedHashMap<>();
+            personal.put("playerId", self.id);
+            personal.put("nickname", self.nickname);
+            personal.put("host", room.hostId.equals(self.id));
+            personal.put("answered", room.submissions.containsKey(self.id));
+            GameRoom.Submission sub = room.submissions.get(self.id);
+            if (sub != null) personal.put("selectedOption", sub.selectedOption());
+            snapshot.put("self", personal);
+            return snapshot;
+        }
+    }
+
+    private Map<String, Object> publicState(GameRoom room) {
+        return stateFactory.create(room, MAX_PLAYERS);
+    }
 
     public Optional<JoinReceipt> current(ClientIdentity identity) {
         for (GameRoom room : rooms.values()) {
@@ -37,5 +104,44 @@ public class RoomService {
     private static JoinReceipt receipt(GameRoom room, GameRoom.Player player) {
         return new JoinReceipt(room.code, player.id, player.token,
             player.nickname, room.hostId.equals(player.id));
+    }
+
+    private void ensureNoOtherRoom(ClientIdentity identity) {
+        ensure(current(identity).isEmpty(), "Bạn đang ở trong phòng khác. Hãy rời phòng trước.");
+    }
+
+    private GameRoom.Player requireToken(GameRoom room, String token, ClientIdentity identity) {
+        if (token != null) {
+            for (GameRoom.Player player : room.players.values()) {
+                if (player.active && player.token.equals(token)
+                    && player.identity.equals(identity)
+                    && (guests == null || player.identity.kind() != ClientIdentity.Kind.GUEST
+                        || guests.valid(player.identity.key()))) return player;
+            }
+        }
+        throw ApiException.forbidden("Phiên người chơi không hợp lệ. Hãy vào phòng lại.");
+    }
+
+    private GameRoom room(String rawCode) {
+        String code = rawCode == null ? "" : rawCode.strip().toUpperCase(Locale.ROOT);
+        GameRoom room = rooms.get(code);
+        if (room == null) throw ApiException.notFound("Không tìm thấy phòng hoặc phòng đã được đóng.");
+        return room;
+    }
+
+    private String randomCode() {
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 6; i++) code.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+        return code.toString();
+    }
+
+    private static String validNickname(String text) {
+        if (text == null || text.isBlank() || text.strip().length() < 2 || text.strip().length() > 20)
+            throw ApiException.bad("INVALID_NICKNAME", "Biệt danh cần từ 2 đến 20 ký tự.");
+        return text.strip();
+    }
+
+    private static void ensure(boolean valid, String message) {
+        if (!valid) throw ApiException.conflict(message);
     }
 }
