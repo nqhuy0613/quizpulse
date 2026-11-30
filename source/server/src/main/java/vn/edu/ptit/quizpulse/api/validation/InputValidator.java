@@ -10,9 +10,9 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 public class InputValidator {
     private final Validator validator;
 
-    public <T> void requireValidProperty(T input, String property, String errorCode, Class<?>... groups) {
+    public <T> void requireValidProperty(T input, String property, String errorCode) {
         // Call sites pick the property order so the API can preserve its first error.
-        for (var violation : validator.validateProperty(input, property, groups)) {
+        for (var violation : validator.validateProperty(input, property)) {
             throw ApiException.bad(errorCode, violation.getMessage());
         }
     }

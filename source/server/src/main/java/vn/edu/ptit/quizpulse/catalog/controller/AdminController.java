@@ -1,5 +1,6 @@
 package vn.edu.ptit.quizpulse.catalog.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -29,12 +30,12 @@ public class AdminController {
     }
 
     @PostMapping("/quizzes")
-    public QuizSet create(@RequestBody QuizSetInput payload) {
+    public QuizSet create(@Valid @RequestBody QuizSetInput payload) {
         return catalog.createSet(payload);
     }
 
     @PutMapping("/quizzes/{id}")
-    public QuizSet update(@PathVariable long id, @RequestBody QuizSetInput payload) {
+    public QuizSet update(@PathVariable long id, @Valid @RequestBody QuizSetInput payload) {
         return catalog.updateSet(id, payload);
     }
 
@@ -50,12 +51,12 @@ public class AdminController {
     }
 
     @PostMapping("/quizzes/{id}/questions")
-    public QuizQuestion addQuestion(@PathVariable long id, @RequestBody QuestionInput payload) {
+    public QuizQuestion addQuestion(@PathVariable long id, @Valid @RequestBody QuestionInput payload) {
         return catalog.createQuestion(id, payload);
     }
 
     @PutMapping("/questions/{id}")
-    public QuizQuestion editQuestion(@PathVariable long id, @RequestBody QuestionInput payload) {
+    public QuizQuestion editQuestion(@PathVariable long id, @Valid @RequestBody QuestionInput payload) {
         return catalog.updateQuestion(id, payload);
     }
 
