@@ -1,4 +1,4 @@
-package vn.edu.ptit.quizpulse.room;
+package vn.edu.ptit.quizpulse.room.service;
 
 import java.util.*;
 import org.springframework.stereotype.Component;

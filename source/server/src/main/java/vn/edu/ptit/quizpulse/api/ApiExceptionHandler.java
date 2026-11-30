@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.edu.ptit.quizpulse.catalog.dto.QuestionInput;
 import vn.edu.ptit.quizpulse.catalog.dto.QuizSetInput;
+import vn.edu.ptit.quizpulse.room.dto.CreateRoomInput;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -29,6 +30,9 @@ public class ApiExceptionHandler {
     }
 
     private static String validationCode(Object target, String field) {
+        if (target instanceof CreateRoomInput) {
+            return "INVALID_ROOM";
+        }
         if (target instanceof QuizSetInput) {
             return "title".equals(field) || "category".equals(field) ? "INVALID_INPUT" : "INVALID_SET";
         }

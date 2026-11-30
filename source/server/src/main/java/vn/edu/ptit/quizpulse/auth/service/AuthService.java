@@ -12,7 +12,7 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.api.validation.InputValidator;
 import vn.edu.ptit.quizpulse.auth.dto.Credentials;
 import vn.edu.ptit.quizpulse.auth.dto.RegistrationInput;
-import vn.edu.ptit.quizpulse.room.RoomService;
+import vn.edu.ptit.quizpulse.room.service.RoomService;
 import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 import vn.edu.ptit.quizpulse.security.service.IdentityService;

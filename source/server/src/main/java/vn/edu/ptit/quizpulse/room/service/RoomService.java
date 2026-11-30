@@ -1,5 +1,7 @@
-package vn.edu.ptit.quizpulse.room;
+package vn.edu.ptit.quizpulse.room.service;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.security.SecureRandom;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,9 +15,13 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
 import vn.edu.ptit.quizpulse.catalog.model.QuizSet;
 import vn.edu.ptit.quizpulse.catalog.service.CatalogService;
+import vn.edu.ptit.quizpulse.room.dto.CreateRoomInput;
 import vn.edu.ptit.quizpulse.room.dto.JoinReceipt;
+import vn.edu.ptit.quizpulse.room.dto.JoinRoomInput;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 import vn.edu.ptit.quizpulse.security.service.GuestRegistry;
+import vn.edu.ptit.quizpulse.security.service.IdentityService;
+import vn.edu.ptit.quizpulse.security.service.SimpleRateLimiter;
 
 @Service
 @RequiredArgsConstructor
@@ -27,8 +33,15 @@ public class RoomService {
     private final GuestRegistry guests;
     private final CatalogService catalog;
     private final RoomStateFactory stateFactory;
+    private final IdentityService identities;
+    private final SimpleRateLimiter rateLimiter;
 
-    public synchronized JoinReceipt create(String nickname, long quizSetId, ClientIdentity identity) {
+    public JoinReceipt create(CreateRoomInput input, HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.check("create-room", request, 12);
+        return create(input.nickname(), input.quizSetId(), identities.current(request, response));
+    }
+
+    private synchronized JoinReceipt create(String nickname, long quizSetId, ClientIdentity identity) {
         if (identity.kind() != ClientIdentity.Kind.USER)
             throw ApiException.forbidden("Chỉ tài khoản đã đăng nhập mới được tạo phòng.");
         ensureNoOtherRoom(identity);
@@ -45,7 +58,12 @@ public class RoomService {
         return new JoinReceipt(room.code, host.id, host.token, host.nickname, true);
     }
 
-    public synchronized JoinReceipt join(String code, String nickname, ClientIdentity identity) {
+    public JoinReceipt join(String code, JoinRoomInput input, HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.check("join-room", request, 30);
+        return join(code, input.nickname(), identities.current(request, response));
+    }
+
+    private synchronized JoinReceipt join(String code, String nickname, ClientIdentity identity) {
         GameRoom room = room(code);
         String name = validNickname(nickname);
         synchronized (room) {
