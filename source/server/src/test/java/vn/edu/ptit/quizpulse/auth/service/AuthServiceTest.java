@@ -8,7 +8,8 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.api.validation.InputValidator;
 import vn.edu.ptit.quizpulse.auth.dto.Credentials;
 import vn.edu.ptit.quizpulse.auth.dto.RegistrationInput;
-import vn.edu.ptit.quizpulse.room.RoomService;
+import vn.edu.ptit.quizpulse.room.dto.JoinReceipt;
+import vn.edu.ptit.quizpulse.room.service.RoomService;
 import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 import vn.edu.ptit.quizpulse.security.service.IdentityService;
@@ -62,7 +63,7 @@ class AuthServiceTest {
         verifyNoInteractions(sessions);
     }
 
-    private static Optional<RoomService.JoinReceipt> currentRoom() {
-        return Optional.of(new RoomService.JoinReceipt("ABC234", "player-id", "player-token", "Player", false));
+    private static Optional<JoinReceipt> currentRoom() {
+        return Optional.of(new JoinReceipt("ABC234", "player-id", "player-token", "Player", false));
     }
 }
