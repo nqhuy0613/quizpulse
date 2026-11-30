@@ -2,6 +2,7 @@ package vn.edu.ptit.quizpulse.security.service;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -10,9 +11,10 @@ import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 
 @Service
+@RequiredArgsConstructor
 public class IdentityService {
     private final GuestRegistry guests;
-    public IdentityService(GuestRegistry guests) { this.guests = guests; }
+
 
     public ClientIdentity current(HttpServletRequest request, HttpServletResponse response) {
         AccountPrincipal user = currentUser();

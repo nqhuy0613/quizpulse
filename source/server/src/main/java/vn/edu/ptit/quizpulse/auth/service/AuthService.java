@@ -5,10 +5,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.api.ApiException;
+import vn.edu.ptit.quizpulse.api.validation.InputValidator;
 import vn.edu.ptit.quizpulse.auth.dto.Credentials;
+import vn.edu.ptit.quizpulse.auth.dto.RegistrationInput;
 import vn.edu.ptit.quizpulse.room.RoomService;
 import vn.edu.ptit.quizpulse.security.model.AccountPrincipal;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
@@ -16,21 +19,14 @@ import vn.edu.ptit.quizpulse.security.service.IdentityService;
 import vn.edu.ptit.quizpulse.security.service.SimpleRateLimiter;
 
 @Service
+@RequiredArgsConstructor
 public class AuthService {
     private final AccountService accounts;
     private final AuthSessionService sessions;
     private final IdentityService identities;
     private final RoomService rooms;
     private final SimpleRateLimiter rateLimiter;
-
-    public AuthService(AccountService accounts, AuthSessionService sessions, IdentityService identities,
-            RoomService rooms, SimpleRateLimiter rateLimiter) {
-        this.accounts = accounts;
-        this.sessions = sessions;
-        this.identities = identities;
-        this.rooms = rooms;
-        this.rateLimiter = rateLimiter;
-    }
+    private final InputValidator validation;
 
     public Map<String, Object> session(HttpServletRequest request, HttpServletResponse response, CsrfToken csrf) {
         // cho guest cap cookies vao response
@@ -49,12 +45,12 @@ public class AuthService {
         return payload;
     }
 
-    public Map<String, Object> register(Credentials credentials, HttpServletRequest request,
+    public Map<String, Object> register(RegistrationInput credentials, HttpServletRequest request,
             HttpServletResponse response) {
         rateLimiter.check("register", request, 8);
         ensureGuestCanAuthenticate(request);
         if (credentials == null) throw ApiException.bad("INVALID_INPUT", "Thiếu dữ liệu đăng ký.");
-        var account = accounts.register(credentials.username(), credentials.password());
+        var account = accounts.register(credentials);
         sessions.authenticate(account.username(), credentials.password(), request, response);
         return Map.of("username", account.username(), "role", "USER", "authenticated", true);
     }
@@ -63,8 +59,9 @@ public class AuthService {
             HttpServletResponse response) {
         rateLimiter.check("login", request, 12);
         ensureGuestCanAuthenticate(request);
-        if (credentials == null || credentials.username() == null || credentials.password() == null)
-            throw ApiException.bad("INVALID_INPUT", "Thiếu tên đăng nhập hoặc mật khẩu.");
+        if (credentials == null) throw ApiException.bad("INVALID_INPUT", Credentials.MISSING_CREDENTIALS);
+        validation.requireValidProperty(credentials, "username", "INVALID_INPUT");
+        validation.requireValidProperty(credentials, "password", "INVALID_INPUT");
         AccountPrincipal user = sessions.authenticate(credentials.username().toLowerCase(Locale.ROOT),
                 credentials.password(), request, response);
         return Map.of("username", user.username(), "role", user.role().name(), "authenticated", true);

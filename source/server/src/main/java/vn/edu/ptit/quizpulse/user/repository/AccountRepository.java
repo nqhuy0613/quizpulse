@@ -2,6 +2,8 @@ package vn.edu.ptit.quizpulse.user.repository;
 
 import java.sql.SQLException;
 import java.util.Optional;
+
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
@@ -9,14 +11,13 @@ import vn.edu.ptit.quizpulse.user.model.Account;
 import vn.edu.ptit.quizpulse.user.repository.entity.AccountEntity;
 
 @Repository
+@RequiredArgsConstructor
 public class AccountRepository {
     private static final int MYSQL_DUPLICATE_ENTRY = 1062;
 
     private final AccountJpaRepository accounts;
 
-    public AccountRepository(AccountJpaRepository accounts) {
-        this.accounts = accounts;
-    }
+
 
     public Optional<Account> findByUsername(String username) {
         return accounts.findByUsername(username).map(AccountEntity::toAccount);
