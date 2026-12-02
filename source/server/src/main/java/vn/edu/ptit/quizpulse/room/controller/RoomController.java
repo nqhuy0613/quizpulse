@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.edu.ptit.quizpulse.room.dto.CreateRoomInput;
 import vn.edu.ptit.quizpulse.room.dto.JoinReceipt;
 import vn.edu.ptit.quizpulse.room.dto.JoinRoomInput;
+import vn.edu.ptit.quizpulse.room.dto.KickInput;
+import vn.edu.ptit.quizpulse.room.dto.ReadyInput;
 import vn.edu.ptit.quizpulse.room.service.RoomService;
 import vn.edu.ptit.quizpulse.security.service.IdentityService;
 
@@ -48,5 +50,33 @@ public class RoomController {
     public Map<String, Object> state(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
             HttpServletRequest request, HttpServletResponse response) {
         return rooms.state(code, token, identities.current(request, response));
+    }
+
+    @PostMapping("/{code}/ready")
+    public Map<String, String> ready(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
+            @Valid @RequestBody ReadyInput input, HttpServletRequest request, HttpServletResponse response) {
+        rooms.setReady(code, token, input.ready(), identities.current(request, response));
+        return Map.of("status", "ok");
+    }
+
+    @PostMapping("/{code}/kick")
+    public Map<String, String> kick(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
+            @Valid @RequestBody KickInput input, HttpServletRequest request, HttpServletResponse response) {
+        rooms.kick(code, token, input.playerId(), identities.current(request, response));
+        return Map.of("status", "ok");
+    }
+
+    @PostMapping("/{code}/leave")
+    public Map<String, String> leave(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
+            HttpServletRequest request, HttpServletResponse response) {
+        rooms.leave(code, token, identities.current(request, response));
+        return Map.of("status", "ok");
+    }
+
+    @PostMapping("/{code}/close")
+    public Map<String, String> close(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
+            HttpServletRequest request, HttpServletResponse response) {
+        rooms.close(code, token, identities.current(request, response));
+        return Map.of("status", "ok");
     }
 }

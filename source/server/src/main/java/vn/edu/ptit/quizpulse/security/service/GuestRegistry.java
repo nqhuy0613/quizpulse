@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 
+// quan ly danh tinh Guest va cac ket noi
 @Service
 public class GuestRegistry {
     public static final String COOKIE_NAME = "QP_GUEST";
