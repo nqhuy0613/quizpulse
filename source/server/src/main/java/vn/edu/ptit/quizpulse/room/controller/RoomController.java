@@ -59,6 +59,13 @@ public class RoomController {
         return Map.of("status", "ok");
     }
 
+    @PostMapping("/{code}/start")
+    public Map<String, String> start(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
+            HttpServletRequest request, HttpServletResponse response) {
+        rooms.start(code, token, identities.current(request, response));
+        return Map.of("status", "ok");
+    }
+
     @PostMapping("/{code}/kick")
     public Map<String, String> kick(@PathVariable String code, @RequestHeader("X-Player-Token") String token,
             @Valid @RequestBody KickInput input, HttpServletRequest request, HttpServletResponse response) {
