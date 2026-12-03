@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="QuizPulse — Trắc nghiệm nhiều người chơi thời gian thực qua WebSocket/STOMP" />
+  <title>QuizPulse · Chơi cùng nhau, bứt phá kiến thức</title>
+  <link rel="stylesheet" href="/vendor/bootstrap-icons.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#home" aria-label="QuizPulse trang chủ">
+      <span class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></span>
+      <span><strong>quizpulse<span class="brand-dot">.</span></strong></span>
+    </a>
+
+    <div class="side-section-label">KHÁM PHÁ</div>
+    <nav class="side-nav" aria-label="Điều hướng chính">
+      <button class="nav-item active" type="button" data-nav="home"><i class="bi bi-grid-fill"></i> Trang chủ</button>
+      <button class="nav-item" type="button" data-nav="room" data-room-menu hidden><i class="bi bi-controller"></i> Phòng đang chơi</button>
+      <button class="nav-item" type="button" data-nav="history" data-role="user" hidden><i class="bi bi-clock-history"></i> Lịch sử của tôi</button>
+    </nav>
+    <div class="side-section-label" data-role="admin" hidden>QUẢN TRỊ</div>
+    <nav class="side-nav" aria-label="Quản lý">
+      <button class="nav-item" type="button" data-nav="admin" data-role="admin" hidden><i class="bi bi-collection-fill"></i> Ngân hàng câu hỏi</button>
+      <button class="nav-item" type="button" data-nav="stats" data-role="admin" hidden><i class="bi bi-bar-chart"></i> Thống kê hệ thống</button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-account">
+      <button class="nav-item" type="button" data-nav="login" data-role="guest"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</button>
+      <button class="nav-item" type="button" data-nav="register" data-role="guest"><i class="bi bi-person-plus"></i> Đăng ký</button>
+      <button class="nav-item" type="button" data-action="logout" data-role="user" hidden><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Mở menu"><i class="bi bi-list"></i></button>
+        
+        <span id="current-page-label">Trang chủ</span>
+      </div>
+      <div class="topbar-right">
+        <span id="connection-indicator" class="connection-pill"><span class="pill-dot"></span> Sẵn sàng</span>
+        <span class="topbar-divider"></span>
+        <span class="user-pill"><span class="user-icon"><i class="bi bi-person-fill"></i></span><span id="profile-label">Khách</span></span>
+      </div>
+    </header>
+    <main class="content" id="app" aria-live="polite">
+      <div class="loading-page"><span class="spinner"></span> Đang kết nối QuizPulse...</div>
+    </main>
+
+  </div>
+</div>
+<div id="toast-container" class="toast-container" aria-live="assertive"></div>
+<dialog id="confirm-dialog" class="app-dialog">
+  <form method="dialog">
+    <div class="dialog-icon"><i class="bi bi-exclamation-triangle"></i></div>
+    <h3 id="dialog-title">Xác nhận</h3>
+    <p id="dialog-text">Bạn có chắc muốn thực hiện thao tác này?</p>
+    <div class="dialog-actions"><button class="btn btn-ghost" value="cancel">Hủy</button><button class="btn btn-danger" value="confirm">Xác nhận</button></div>
+  </form>
+</dialog>
+<script src="/vendor/stomp.umd.min.js"></script>
+<script src="/vendor/chart.umd.js"></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
