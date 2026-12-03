@@ -3,12 +3,18 @@ package vn.edu.ptit.quizpulse.room.service;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
+import vn.edu.ptit.quizpulse.history.dto.MatchArchiveData;
+import vn.edu.ptit.quizpulse.history.service.MatchArchiveService;
 import vn.edu.ptit.quizpulse.security.model.ClientIdentity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class GameEngineTest {
     @Test
@@ -16,7 +22,9 @@ class GameEngineTest {
         var host = new GameRoom.Player("Host", true, ClientIdentity.user(1));
         var question = new QuizQuestion(1, 1, 1, "Question", List.of("A", "B", "C", "D"), 0, "EASY");
         var room = new GameRoom("ABC234", 1, "Quiz", 5, List.of(question, question), host);
-        var engine = new GameEngine();
+        var archive = mock(MatchArchiveService.class);
+        when(archive.archive(any(MatchArchiveData.class))).thenReturn(17L);
+        var engine = new GameEngine(archive);
 
         engine.start(room, 3_000);
         assertEquals(GameRoom.Phase.COUNTDOWN, room.phase);
@@ -48,6 +56,9 @@ class GameEngineTest {
         assertEquals(0, room.deadlineAt);
         assertEquals(1, room.answerHistory.size());
         assertEquals(1_000, host.score);
+        assertEquals(17L, room.historyId);
+        assertTrue(engine.retryArchive(room));
+        verify(archive).archive(any(MatchArchiveData.class));
     }
 
     @Test

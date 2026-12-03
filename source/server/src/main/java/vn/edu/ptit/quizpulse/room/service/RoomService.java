@@ -296,6 +296,16 @@ public class RoomService {
                 () -> openQuestion(room));
     }
 
+    @Scheduled(fixedDelay = 10_000)
+    public void retryPendingArchives() {
+        for (GameRoom room : rooms.values()) {
+            synchronized (room) {
+                if (room.phase == GameRoom.Phase.FINISHED && room.historyId == null
+                        && engine.retryArchive(room)) broadcast(room);
+            }
+        }
+    }
+
     private void schedule(GameRoom room, long delayMs, GameRoom.Phase expected,
             String expectedRound, Runnable transition) {
         room.cancelTimer();
