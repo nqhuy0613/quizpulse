@@ -19,6 +19,8 @@ import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
 import vn.edu.ptit.quizpulse.catalog.model.QuizSet;
 import vn.edu.ptit.quizpulse.catalog.service.CatalogService;
+import vn.edu.ptit.quizpulse.room.dto.AnswerAck;
+import vn.edu.ptit.quizpulse.room.dto.AnswerCommand;
 import vn.edu.ptit.quizpulse.room.dto.CreateRoomInput;
 import vn.edu.ptit.quizpulse.room.dto.JoinReceipt;
 import vn.edu.ptit.quizpulse.room.dto.JoinRoomInput;
@@ -228,6 +230,42 @@ public class RoomService {
         GameRoom room = rooms.get(code);
         if (room == null) return false;
         synchronized (room) { return room.players.containsKey(playerId) && room.players.get(playerId).active; }
+    }
+
+    public AnswerAck answer(String code, String playerId, AnswerCommand answer) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            GameRoom.Player player = room.players.get(playerId);
+            if (player == null || !player.active || player.sessions.isEmpty()) return rejected(answer, "NOT_IN_ROOM", "Bạn không còn ở trong phòng.");
+            if (answer == null || answer.option() == null || answer.option() < 0 || answer.option() > 3
+                    || answer.roundId() == null || answer.requestId() == null
+                    || answer.requestId().isBlank() || answer.requestId().length() > 100) {
+                return rejected(answer, "BAD_ANSWER", "Dữ liệu câu trả lời không hợp lệ.");
+            }
+            // Repeat submission never changes the accepted option or awards extra points.
+            GameRoom.Submission previous = room.submissions.get(playerId);
+            if (previous != null && Objects.equals(previous.roundId(), answer.roundId())) {
+                return new AnswerAck("ANSWER_ACK", answer.requestId(), true,
+                        "ALREADY_SUBMITTED", "Câu trả lời đã được ghi nhận trước đó.", previous.selectedOption());
+            }
+            if (room.phase != GameRoom.Phase.QUESTION_OPEN || !answer.roundId().equals(room.roundId)) {
+                return rejected(answer, "ROUND_CLOSED", "Câu hỏi đã đóng hoặc không còn hợp lệ.");
+            }
+            long now = System.currentTimeMillis();
+            if (now > room.deadlineAt) {
+                return rejected(answer, "DEADLINE_PASSED", "Đã hết thời gian trả lời.");
+            }
+            room.submissions.put(playerId,
+                    new GameRoom.Submission(playerId, answer.roundId(), answer.requestId(),
+                            answer.option(), now, Math.max(0, now - room.openedAt)));
+            broadcast(room);
+            return new AnswerAck("ANSWER_ACK", answer.requestId(), true,
+                    "ACCEPTED", "Đã ghi nhận đáp án.", answer.option());
+        }
+    }
+
+    private static AnswerAck rejected(AnswerCommand cmd, String code, String message) {
+        return new AnswerAck("ANSWER_ACK", cmd == null ? null : cmd.requestId(), false, code, message, null);
     }
 
     private void openQuestion(GameRoom room) {

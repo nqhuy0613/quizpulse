@@ -2,6 +2,7 @@ package vn.edu.ptit.quizpulse.room.service;
 
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
 
 /** Applies game phase changes while the caller holds the room lock. */
 @Service
@@ -27,7 +28,21 @@ class GameEngine {
     }
 
     void reveal(GameRoom room, long revealDurationMs) {
-        if (room.currentQuestion() == null) return;
+        QuizQuestion question = room.currentQuestion();
+        if (question == null) return;
+        long allowed = room.secondsPerQuestion * 1_000L;
+        for (GameRoom.Submission submission : room.submissions.values()) {
+            GameRoom.Player player = room.players.get(submission.playerId());
+            if (player == null) continue;
+            boolean correct = submission.selectedOption() == question.correctOption();
+            int points = ScoreCalculator.points(correct, submission.responseMs(), allowed);
+            player.score += points;
+            player.answeredCount++;
+            if (correct) player.correctCount++;
+            room.answerHistory.add(new GameRoom.ArchivedAnswer(player.id, room.questionIndex + 1,
+                submission.selectedOption(), question.correctOption(), correct,
+                points, submission.responseMs(), submission.receivedAt()));
+        }
         room.phase = GameRoom.Phase.ANSWER_REVEAL;
         room.deadlineAt = System.currentTimeMillis() + revealDurationMs;
     }

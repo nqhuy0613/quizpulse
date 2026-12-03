@@ -30,6 +30,9 @@ class GameEngineTest {
 
         engine.reveal(room, 3_000);
         assertEquals(GameRoom.Phase.ANSWER_REVEAL, room.phase);
+        assertEquals(1_000, host.score);
+        assertEquals(1, host.correctCount);
+        assertEquals(1, host.answeredCount);
         engine.showLeaderboard(room, 4_000);
         assertEquals(GameRoom.Phase.LEADERBOARD, room.phase);
 
@@ -43,5 +46,14 @@ class GameEngineTest {
         assertFalse(engine.openNextQuestion(room));
         assertEquals(GameRoom.Phase.FINISHED, room.phase);
         assertEquals(0, room.deadlineAt);
+        assertEquals(1, room.answerHistory.size());
+        assertEquals(1_000, host.score);
+    }
+
+    @Test
+    void awardsSpeedBonusOnlyForCorrectAnswers() {
+        assertEquals(800, ScoreCalculator.points(true, 2_500, 5_000));
+        assertEquals(600, ScoreCalculator.points(true, 5_000, 5_000));
+        assertEquals(0, ScoreCalculator.points(false, 0, 5_000));
     }
 }
