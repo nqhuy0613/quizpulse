@@ -40,6 +40,21 @@ services:
       start_period: 40s
     restart: unless-stopped
 
+  client:
+    build: ./source/client
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    networks: [quiznet]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost/"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+    restart: unless-stopped
+
 networks:
   quiznet:
     driver: bridge
