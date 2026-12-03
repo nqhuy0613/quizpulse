@@ -196,6 +196,10 @@ public class RoomService {
     private void closeRoom(GameRoom room) {
         room.cancelTimer();
         room.phase = GameRoom.Phase.CLOSED;
+        for (GameRoom.Player player : room.players.values()) {
+            player.active = false;
+            revokeSockets(player);
+        }
         rooms.remove(room.code, room);
         for (GameRoom.Player player : room.players.values()) {
             messaging.convertAndSendToUser(player.id, "/queue/acks",
