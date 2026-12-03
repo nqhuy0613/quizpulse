@@ -3,14 +3,17 @@ package vn.edu.ptit.quizpulse.room.service;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.api.ApiException;
 import vn.edu.ptit.quizpulse.catalog.model.QuizQuestion;
@@ -25,10 +28,12 @@ import vn.edu.ptit.quizpulse.security.service.IdentityService;
 import vn.edu.ptit.quizpulse.security.service.SimpleRateLimiter;
 
 @Service
-@RequiredArgsConstructor
 public class RoomService {
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int MAX_PLAYERS = 12;
+    private static final long COUNTDOWN_MS = 3_000;
+    private static final long REVEAL_MS = 3_000;
+    private static final long LEADERBOARD_MS = 4_000;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, GameRoom> rooms = new ConcurrentHashMap<>();
     private final GuestRegistry guests;
@@ -37,6 +42,21 @@ public class RoomService {
     private final SimpMessagingTemplate messaging;
     private final IdentityService identities;
     private final SimpleRateLimiter rateLimiter;
+    private final GameEngine engine;
+    private final ThreadPoolTaskScheduler scheduler;
+
+    public RoomService(GuestRegistry guests, CatalogService catalog, RoomStateFactory stateFactory,
+            SimpMessagingTemplate messaging, IdentityService identities, SimpleRateLimiter rateLimiter,
+            GameEngine engine, @Qualifier("gameScheduler") ThreadPoolTaskScheduler scheduler) {
+        this.guests = guests;
+        this.catalog = catalog;
+        this.stateFactory = stateFactory;
+        this.messaging = messaging;
+        this.identities = identities;
+        this.rateLimiter = rateLimiter;
+        this.engine = engine;
+        this.scheduler = scheduler;
+    }
 
     public JoinReceipt create(CreateRoomInput input, HttpServletRequest request, HttpServletResponse response) {
         rateLimiter.check("create-room", request, 12);
@@ -108,6 +128,20 @@ public class RoomService {
             ensure(room.phase == GameRoom.Phase.LOBBY, "Chỉ có thể sẵn sàng trong sảnh chờ.");
             self.ready = room.hostId.equals(self.id) || ready;
             broadcast(room);
+        }
+    }
+
+    public void start(String code, String token, ClientIdentity identity) {
+        GameRoom room = room(code);
+        synchronized (room) {
+            ensureHost(room, token, identity);
+            ensure(room.phase == GameRoom.Phase.LOBBY, "Trận đã bắt đầu.");
+            ensure(room.players.size() >= 2, "Cần ít nhất 2 người chơi để bắt đầu.");
+            ensure(room.players.values().stream().allMatch(p -> p.ready),
+                    "Tất cả người chơi phải bấm Sẵn sàng.");
+            engine.start(room, COUNTDOWN_MS);
+            broadcast(room);
+            schedule(room, COUNTDOWN_MS, GameRoom.Phase.COUNTDOWN, null, () -> openQuestion(room));
         }
     }
 
@@ -194,6 +228,43 @@ public class RoomService {
         GameRoom room = rooms.get(code);
         if (room == null) return false;
         synchronized (room) { return room.players.containsKey(playerId) && room.players.get(playerId).active; }
+    }
+
+    private void openQuestion(GameRoom room) {
+        if (!engine.openNextQuestion(room)) {
+            broadcast(room);
+            return;
+        }
+        broadcast(room);
+        schedule(room, room.secondsPerQuestion * 1_000L,
+                GameRoom.Phase.QUESTION_OPEN, room.roundId, () -> reveal(room));
+    }
+
+    private void reveal(GameRoom room) {
+        engine.reveal(room, REVEAL_MS);
+        broadcast(room);
+        schedule(room, REVEAL_MS, GameRoom.Phase.ANSWER_REVEAL, room.roundId,
+                () -> leaderboard(room));
+    }
+
+    private void leaderboard(GameRoom room) {
+        engine.showLeaderboard(room, LEADERBOARD_MS);
+        broadcast(room);
+        schedule(room, LEADERBOARD_MS, GameRoom.Phase.LEADERBOARD, room.roundId,
+                () -> openQuestion(room));
+    }
+
+    private void schedule(GameRoom room, long delayMs, GameRoom.Phase expected,
+            String expectedRound, Runnable transition) {
+        room.cancelTimer();
+        room.pendingTimer = scheduler.schedule(() -> {
+            synchronized (room) {
+                if (room.phase == expected && Objects.equals(expectedRound, room.roundId)
+                        && rooms.get(room.code) == room) {
+                    transition.run();
+                }
+            }
+        }, Instant.ofEpochMilli(System.currentTimeMillis() + delayMs));
     }
 
     private void broadcast(GameRoom room) {
