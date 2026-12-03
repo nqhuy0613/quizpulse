@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,8 +12,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 import vn.edu.ptit.quizpulse.api.ApiException;
@@ -36,6 +39,7 @@ public class RoomService {
     private static final long COUNTDOWN_MS = 3_000;
     private static final long REVEAL_MS = 3_000;
     private static final long LEADERBOARD_MS = 4_000;
+    private static final long OFFLINE_GRACE_MS = 15_000L;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, GameRoom> rooms = new ConcurrentHashMap<>();
     private final GuestRegistry guests;
@@ -292,6 +296,16 @@ public class RoomService {
                 () -> openQuestion(room));
     }
 
+    @Scheduled(fixedDelay = 10_000)
+    public void retryPendingArchives() {
+        for (GameRoom room : rooms.values()) {
+            synchronized (room) {
+                if (room.phase == GameRoom.Phase.FINISHED && room.historyId == null
+                        && engine.retryArchive(room)) broadcast(room);
+            }
+        }
+    }
+
     private void schedule(GameRoom room, long delayMs, GameRoom.Phase expected,
             String expectedRound, Runnable transition) {
         room.cancelTimer();
@@ -320,6 +334,41 @@ public class RoomService {
         }
         player.sessions.clear();
         player.offlineAt = System.currentTimeMillis();
+    }
+
+    @Scheduled(fixedDelay = 1_000)
+    public void expireDisconnectedGuestsAndHost() {
+        long now = System.currentTimeMillis();
+        for (GameRoom room : rooms.values()) {
+            synchronized (room) {
+                boolean changed = false;
+                for (GameRoom.Player player : new ArrayList<>(room.players.values())) {
+                    if (!player.active || player.online()) continue;
+                    if (player.identity.kind() == ClientIdentity.Kind.GUEST && guests != null
+                            && !guests.valid(player.identity.key())) {
+                        player.active = false;
+                        if (room.phase == GameRoom.Phase.LOBBY) room.players.remove(player.id);
+                        changed = true;
+                    }
+                }
+                GameRoom.Player host = room.players.get(room.hostId);
+                if (host != null && (!host.active || (!host.online() && host.offlineAt > 0
+                        && now - host.offlineAt > OFFLINE_GRACE_MS))) {
+                    Optional<GameRoom.Player> replacement = room.players.values().stream()
+                        .filter(p -> p.active && p.online() && p.identity.kind() == ClientIdentity.Kind.USER
+                                && !p.id.equals(room.hostId)).findFirst();
+                    if (replacement.isPresent()) {
+                        room.hostId = replacement.get().id;
+                        replacement.get().ready = true;
+                        changed = true;
+                    } else if (room.phase == GameRoom.Phase.LOBBY) {
+                        closeRoom(room);
+                        continue;
+                    }
+                }
+                if (changed) broadcast(room);
+            }
+        }
     }
 
     private void ensureHost(GameRoom room, String token, ClientIdentity identity) {
@@ -388,5 +437,17 @@ public class RoomService {
 
     private static void ensure(boolean valid, String message) {
         if (!valid) throw ApiException.conflict(message);
+    }
+
+    @Scheduled(fixedDelay = 300_000)
+    public void cleanExpired() {
+        long now = System.currentTimeMillis();
+        for (GameRoom room : rooms.values()) {
+            synchronized (room) {
+                long ttl = room.phase == GameRoom.Phase.FINISHED ? TimeUnit.HOURS.toMillis(1)
+                        : room.phase == GameRoom.Phase.LOBBY ? TimeUnit.HOURS.toMillis(2) : Long.MAX_VALUE;
+                if (now - room.lastActivity > ttl) closeRoom(room);
+            }
+        }
     }
 }
