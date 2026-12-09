@@ -6,12 +6,10 @@
 
 ## 1. Thông tin nhóm
 
-| STT | Họ và tên | MSSV | Email | Phần đảm nhiệm |
-|---|---|---|---|---|
-| 1 | *(bổ sung)* | *(bổ sung)* | *(bổ sung)* | Người A phụ trách backend, thiết kế REST API và giao thức WebSocket |
-| 2 | *(bổ sung)* | *(bổ sung)* | *(bổ sung)* | Người B phụ trách frontend và kiểm thử tích hợp, review Phase 01 |
-
-**Tên nhóm:** *(bổ sung)*
+| STT | Họ và tên | MSSV | Phần đảm nhiệm |
+|---|---|---|---|
+| 1 | Nguyễn Quang Huy | B23DCCN398 | Phụ trách backend, thiết kế REST API và giao thức WebSocket |
+| 2 | Ngô Minh Đức | B23DCCN174 | Phụ trách frontend |
 
 **Chủ đề đã đăng ký:** Quiz Multiplayer thời gian thực sử dụng WebSocket.
 
@@ -194,7 +192,6 @@ Sau `POST /api/auth/login` hoặc `/register`, frontend lấy lại CSRF token q
 ```text
 quiz-multiplayer/
 ├── README.md
-├── INSTRUCTION.md                 # Giữ nguyên file giảng viên
 ├── .env.example
 ├── compose.yaml
 ├── docs/
@@ -262,5 +259,3 @@ quiz-multiplayer/
 - [Docker Compose](https://docs.docker.com/compose/)
 - [Flyway](https://documentation.red-gate.com/flyway)
 - [STOMP.js](https://stomp-js.github.io/)
-
-`INSTRUCTION.md` do giảng viên cung cấp được giữ nguyên nội dung.
